@@ -33,8 +33,8 @@ jobs:
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
         with:
-          name: XEPM-1.0.0-Release
+          name: XEPM-1.0.1-Release
           path: |
-            out/XEPM-1.0.0-Release.zip
+            out/XEPM-1.0.1-Release.zip
             out/SHA256SUMS
           if-no-files-found: error

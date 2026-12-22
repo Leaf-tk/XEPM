@@ -22,7 +22,7 @@ cd "$W"
 
 NAME=XEPM
 BID=local.xepm.XEPM
-VER=1.0.0
+VER=1.0.1
 
 FLAGS=(
   -arch x86_64 -mkernel -nostdinc -fno-builtin -fno-common -fno-stack-protector
