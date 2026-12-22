@@ -4,6 +4,8 @@ set -euo pipefail
 R=$(cd "$(dirname "$0")" && pwd)
 S="$R/XEPM"
 OUT=${1:-$R/out}
+mkdir -p "$OUT"
+OUT=$(cd "$OUT" && pwd)
 DEPS=${DEPS:-$R/deps}
 SDK=$DEPS/MacKernelSDK
 LILU=$DEPS/Lilu.kext/Contents/Resources
