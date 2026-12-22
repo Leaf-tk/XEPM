@@ -22,9 +22,10 @@ jobs:
       - name: Download Lilu 1.7.2 SDK
         run: |
           mkdir -p deps
-          curl -fSL -o /tmp/Lilu-1.7.2-RELEASE.zip \
-            https://github.com/acidanthera/Lilu/releases/download/1.7.2/Lilu-1.7.2-RELEASE.zip
-          unzip -q /tmp/Lilu-1.7.2-RELEASE.zip -d deps
+          curl -fSL -o /tmp/Lilu-1.7.2-DEBUG.zip \
+            https://github.com/acidanthera/Lilu/releases/download/1.7.2/Lilu-1.7.2-DEBUG.zip
+          unzip -q /tmp/Lilu-1.7.2-DEBUG.zip -d deps
+          ls -la deps deps/MacKernelSDK deps/Lilu.kext/Contents/Resources
 
       - name: Build XEPM.kext
         run: bash build.sh out
