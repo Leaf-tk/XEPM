@@ -1,0 +1,56 @@
+# XEPM
+
+Standalone CPU-only **XE-PM** Lilu plugin for hybrid Intel Alder Lake / Raptor Lake (and Tiger Lake) laptops running macOS under XCPM (including macOS Tahoe `26.7.x`).
+
+## What it does
+
+Active automatically when loaded (no boot-arg required). Applied 20 seconds after patcher load and re-checked at 60 seconds:
+
+1. **Hybrid P-core HWP unit rescale** — Routes the static XCPM helper at `_xcpm_enable_pstate_ctrs + 0x1190` (verified byte-for-byte on macOS `26.7.1 25G241`, `26.7.2 25G332`, and `26.7.3 25G342`) and rescales `IA32_HWP_REQUEST` (`0x774`) `max` / `desired` from XCPM's 100 MHz units to the P-core's real HWP highest performance (`~78.7 MHz/unit`). On CPUs like the i5-12450H, this lifts the ~3.40 GHz cap back toward the 4.40 GHz turbo ceiling.
+2. **Optional EPP override** — Leaves XCPM's EPP (`0x80` = 128) untouched by default (`-1`) to avoid the idle power overhead measured with fixed EPP `0`. Override with `xepmepp=0..255` or live via `sudo sysctl -w debug.xepm.epp=N`.
+3. **Energy-efficient turbo off** — Sets `MSR_POWER_CTL` (`0x1FC`) bit 19 (opt out with `xepmeet=0`).
+4. **XCPM idle table fix** — Enables C8 (`0x40`) and C10 (`0x60`) and disables C3 (`0x10`) in `_xcpm_cstate_table` only when the three entry hints match exactly (opt out with `xepmcst=0`, toggle live via `sudo sysctl -w debug.xepm.cst=0|1`).
+
+PCI D3hot handling is intentionally omitted so it does not overlap with dedicated power/sleep kexts (such as `S0ixStandby`).
+
+## Boot arguments
+
+| Boot-arg | Effect |
+|---|---|
+| *(none)* | Enabled by default: HWP rescale on, EPP `-1` (XCPM stock), EE turbo off, C8/C10 fix on |
+| `-xepmoff` | Disable the entire plugin |
+| `-xepmdbg` | Enable Lilu debug flag |
+| `xepmepp=0..255` | Override HWP EPP (default `-1` = keep XCPM's `0x80`) |
+| `xepmeet=0` | Keep stock `MSR_POWER_CTL` (`0x1FC`) bit 19 |
+| `xepmcst=0` | Keep XCPM's stock idle table (can still toggle live via `sysctl`) |
+
+## Verification
+
+```bash
+sysctl debug.xepm
+ioreg -rd1 -c IOService | grep XEPMPowerProfile
+log show --predicate 'eventMessage contains "XEPM:"' --last 5m
+```
+
+- `debug.xepm.route`: `1` = HWP route installed, `2` = symbol missing, `3` = prologue/write-site bytes differ, `5` = route failed.
+- `debug.xepm.cst`: `1` = C8/C10 enabled & C3 disabled, `0` = stock idle table, `2-4` = error.
+- `XEPMPowerProfile`: 6 `uint64_t` values `[active, hwp, route, epp, eet_off, cst]`.
+
+## Build
+
+Requires `MacKernelSDK` and `Lilu.kext/Contents/Resources` under `./deps` (or `DEPS=/path`):
+
+```bash
+bash build.sh out
+```
+
+GitHub Actions (`.github/workflows/build.yml`) builds and uploads `XEPM-1.0.0-Release.zip` and `SHA256SUMS` on `macos-15-intel`.
+
+## License & Attribution
+
+Licensed under the **Thou Shalt Not Profit License version 1.0 (TSNPL 1.0)** — see [`LICENSE`](LICENSE).
+
+**Attribution Notice:** This repository is a modified, non-profit derivative work based on:
+- **JulioNectar** — XE-PM in `Hackintosh-XPS13Plus-IrisXe-Tahoe` (`@99631db`, `src/NootedGreen/kern_xepm.cpp`)
+- **rodgod-rr** — standalone Lilu plugin packaging, live C-state sysctl toggle, and EPP power measurements in [`Dell-G15-5530-Hackintosh`](https://github.com/rodgod-rr/Dell-G15-5530-Hackintosh) (`G15PM`)
+- **retropineaple** — XE-PM adaptation notes in [`whateverxe-hp-envy-x360`](https://github.com/retropineaple/whateverxe-hp-envy-x360) (patch `0053`)

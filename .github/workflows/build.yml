@@ -1,0 +1,39 @@
+name: Build XEPM.kext
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout MacKernelSDK
+        uses: actions/checkout@v4
+        with:
+          repository: acidanthera/MacKernelSDK
+          ref: 05094e5e88cec7caedbfb35e8449ed0db94bf95b
+          path: deps/MacKernelSDK
+
+      - name: Download Lilu 1.7.2 SDK
+        run: |
+          mkdir -p deps
+          curl -fSL -o /tmp/Lilu-1.7.2-RELEASE.zip \
+            https://github.com/acidanthera/Lilu/releases/download/1.7.2/Lilu-1.7.2-RELEASE.zip
+          unzip -q /tmp/Lilu-1.7.2-RELEASE.zip -d deps
+
+      - name: Build XEPM.kext
+        run: bash build.sh out
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XEPM-1.0.0-Release
+          path: |
+            out/XEPM-1.0.0-Release.zip
+            out/SHA256SUMS
+          if-no-files-found: error
